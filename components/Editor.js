@@ -21,6 +21,7 @@ import {
   TableRows as LineModeIcon,
 } from "@mui/icons-material";
 import { styled, experimental_sx as sx } from "@mui/system";
+import { clearFormatting, detectDirection, wrapLine } from "../utils/string";
 
 const TextArea = styled("textarea")(
   sx({
@@ -49,21 +50,13 @@ const EditorButton = styled(IconButton)(() => ({
   },
 }));
 
-function detectDir(text) {
-  const clean = text.replace(/\u202A|\u202B|\u202C/g, "");
-  const rtl = (clean.match(/[\u0600-\u06FF\u0750-\u077F\u0590-\u05FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
-  const ltr = (clean.match(/[a-zA-Z]/g) || []).length;
-  return rtl >= ltr ? "rtl" : "ltr";
-}
-
 function applyFix(text, direction, lineSet) {
   return text
     .split("\n")
     .map((line, i) => {
       if (lineSet !== null && !lineSet.has(i)) return line;
-      const clean = line.replace(/\u202A|\u202B|\u202C/g, "");
-      if (direction === "rtl") return "\u202B" + clean + "\u202C";
-      if (direction === "ltr") return "\u202A" + clean + "\u202C";
+      const clean = clearFormatting(line);
+      if (direction === "rtl" || direction === "ltr") return wrapLine(clean, direction);
       return clean;
     })
     .join("\n");
@@ -139,7 +132,7 @@ export default function Editor() {
   const outputText = useMemo(() => {
     if (!activeTransform) return text;
     const lineSel = lineMode && selectedLines.size > 0 ? selectedLines : null;
-    const dir = activeTransform === "auto" ? detectDir(text) : activeTransform;
+    const dir = activeTransform === "auto" ? detectDirection(text) : activeTransform;
     return applyFix(text, dir, lineSel);
   }, [text, activeTransform, selectedLines, lineMode]);
 
@@ -147,7 +140,7 @@ export default function Editor() {
 
   const resolvedLabel =
     activeTransform === "auto"
-      ? `AUTO → ${detectDir(text).toUpperCase()}`
+      ? `AUTO → ${detectDirection(text).toUpperCase()}`
       : activeTransform?.toUpperCase();
 
   const handleApply = (direction) => {
@@ -156,7 +149,7 @@ export default function Editor() {
       setActiveTransform(direction);
     } else {
       const lineSet = lineMode && selectedLines.size > 0 ? selectedLines : null;
-      const dir = direction === "auto" ? detectDir(text) : direction;
+      const dir = direction === "auto" ? detectDirection(text) : direction;
       setText(applyFix(text, dir, lineSet));
       if (lineSet) setSelectedLines(new Set());
     }
@@ -164,7 +157,7 @@ export default function Editor() {
 
   const handleClearFormatting = () => {
     if (!text) return;
-    setText(text.replace(/\u202A|\u202B|\u202C/g, ""));
+    setText(clearFormatting(text));
     setActiveTransform(null);
   };
 
@@ -174,16 +167,25 @@ export default function Editor() {
     setSelectedLines(new Set());
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(splitView ? outputText : text);
-    notify("Copied to clipboard");
+  const handleCopy = async () => {
+    const value = splitView ? outputText : text;
+    if (!value) {
+      notify("Nothing to copy");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      notify("Copied to clipboard");
+    } catch {
+      notify("Couldn't copy — select the text and copy it manually");
+    }
   };
 
   const handlePaste = (e) => {
     if (!autoFixOnPaste) return;
     e.preventDefault();
     const pasted = e.clipboardData.getData("text");
-    const dir = detectDir(pasted);
+    const dir = detectDirection(pasted);
     setText(applyFix(pasted, dir, null));
     setActiveTransform(dir);
     notify(`Auto-fixed as ${dir.toUpperCase()}`);
