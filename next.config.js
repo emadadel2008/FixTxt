@@ -3,6 +3,9 @@ const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
 
 const nextConfig = {
   reactStrictMode: true,
+  ...(process.env.NEXT_OUTPUT === "export" || isGitHubActions
+    ? { output: "export" }
+    : {}),
   images: {
     unoptimized: true,
   },

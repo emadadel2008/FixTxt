@@ -5,54 +5,28 @@ import createEmotionCache from "../styles/createEmotionCache";
 
 export default class MyDocument extends Document {
   render() {
+    const assetPrefix = (this.props.__NEXT_DATA__.assetPrefix || "").replace(
+      /\/$/,
+      "",
+    );
     return (
       <Html lang="en">
         <Head>
-          {/* Global Site Tag (gtag.js) - Google Analytics */}
-          <script
-            async
-            src={"https://www.googletagmanager.com/gtag/js?id=G-LFB3Y8JLLJ"}
+          <meta name="theme-color" content={theme.palette.background.default} />
+          <link
+            rel="icon"
+            type="image/svg+xml"
+            href={`${assetPrefix}/favicon.svg`}
           />
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-            
-              gtag('config', 'G-LFB3Y8JLLJ');
-          `,
-            }}
-          />
-
-          <meta name="theme-color" content={theme.palette.primary.main} />
-          <link rel="shortcut icon" href="/favicon.ico" />
           <link
             rel="apple-touch-icon"
             sizes="180x180"
-            href="/apple-touch-icon.png"
+            href={`${assetPrefix}/apple-touch-icon.png`}
           />
-          <link
-            rel="icon"
-            type="image/png"
-            sizes="32x32"
-            href="/favicon-32x32.png"
-          />
-          <link
-            rel="icon"
-            type="image/png"
-            sizes="16x16"
-            href="/favicon-16x16.png"
-          />
-          <link rel="manifest" href="/site.webmanifest" />
-          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5" />
-          <meta name="msapplication-TileColor" content="#da532c" />
-          <meta name="theme-color" content="#ffffff" />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-          <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          <link rel="manifest" href={`${assetPrefix}/site.webmanifest`} />
+          <meta
+            name="msapplication-TileColor"
+            content={theme.palette.background.default}
           />
           {this.props.emotionStyleTags}
         </Head>
@@ -85,7 +59,6 @@ MyDocument.getInitialProps = async (ctx) => {
     <style
       data-emotion={`${style.key} ${style.ids.join(" ")}`}
       key={style.key}
-      // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: style.css }}
     />
   ));
